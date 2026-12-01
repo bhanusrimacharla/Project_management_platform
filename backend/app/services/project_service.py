@@ -11,6 +11,7 @@ def create_project(db: Session, data: ProjectCreate, user: User):
     project = Project(
         name=data.name,
         description=data.description,
+        status=data.status,
         owner_id=user.id,
     )
 

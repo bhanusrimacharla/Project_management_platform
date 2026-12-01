@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
 from app.routers import auth, projects, tasks
+from app.routers.dashboard import router as dashboard_router
 
 app = FastAPI(
     title="ARTH Project Management Platform",
@@ -15,6 +16,7 @@ app = FastAPI(
 app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(tasks.router)
+app.include_router(dashboard_router)
 
 @app.get("/")
 def home():

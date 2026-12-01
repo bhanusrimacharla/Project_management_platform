@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, String, Text
@@ -18,6 +17,13 @@ class Project(Base):
 
     description: Mapped[str | None] = mapped_column(
         Text, nullable=True
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default="Active",
+        server_default="Active",
+        nullable=False
     )
 
     owner_id: Mapped[int] = mapped_column(
