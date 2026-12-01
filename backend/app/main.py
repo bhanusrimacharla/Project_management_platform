@@ -1,0 +1,35 @@
+
+from fastapi import FastAPI, Depends
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.database.connection import get_db
+from app.routers import auth, projects, tasks
+
+app = FastAPI(
+    title="ARTH Project Management Platform",
+    description="Project and task management with JWT authentication and PBAC authorization.",
+    version="1.0.0"
+)
+
+app.include_router(auth.router)
+app.include_router(projects.router)
+app.include_router(tasks.router)
+
+@app.get("/")
+def home():
+    return {
+        "message": "Welcome to ARTH Project Management Platform",
+        "status": "success"
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
+
+
+@app.get("/db-test")
+def database_test(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"message": "MySQL connected successfully!"}
