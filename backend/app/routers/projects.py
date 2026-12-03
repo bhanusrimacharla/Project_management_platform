@@ -11,6 +11,7 @@ from app.schemas.project import (
     ProjectResponse,
     ProjectMemberAdd,
     ProjectMemberResponse,
+    ProjectParticipantResponse,
 )
 from app.services.project_service import (
     create_project,
@@ -19,6 +20,7 @@ from app.services.project_service import (
     update_project,
     delete_project,
     add_project_member,
+    list_project_members,
     remove_project_member,
 )
 
@@ -86,8 +88,20 @@ def add_member(
     current_user: User = Depends(get_current_user),
 ):
     return add_project_member(
-        db, project_id, data.user_id, current_user
+        db, project_id, data.user_id, data.email, current_user
     )
+
+
+@router.get(
+    "/{project_id}/members",
+    response_model=list[ProjectParticipantResponse],
+)
+def list_members(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return list_project_members(db, project_id, current_user)
 
 
 @router.delete("/{project_id}/members/{member_id}")

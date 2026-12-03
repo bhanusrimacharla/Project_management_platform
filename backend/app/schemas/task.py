@@ -1,7 +1,9 @@
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.project import UserSummary
 
 
 class TaskCreate(BaseModel):
@@ -9,7 +11,7 @@ class TaskCreate(BaseModel):
     description: str = Field(min_length=1)
     priority: str = Field(default="Medium")
     assignee_id: int | None = None
-    due_date: datetime | None = None
+    due_date: date | None = None
 
 
 class TaskUpdate(BaseModel):
@@ -18,7 +20,7 @@ class TaskUpdate(BaseModel):
     priority: str | None = None
     status: str | None = None
     assignee_id: int | None = None
-    due_date: datetime | None = None
+    due_date: date | None = None
 
 
 class TaskResponse(BaseModel):
@@ -30,7 +32,9 @@ class TaskResponse(BaseModel):
     project_id: int
     creator_id: int
     assignee_id: int | None
-    due_date: datetime | None
+    creator: UserSummary
+    assignee: UserSummary | None
+    due_date: date | None
     created_at: datetime
     updated_at: datetime
 

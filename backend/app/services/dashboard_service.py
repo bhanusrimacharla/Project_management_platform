@@ -1,4 +1,4 @@
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Project, ProjectMember, Task, User
@@ -8,7 +8,7 @@ def get_dashboard_summary(db: Session, user: User):
 
     # Get projects owned by the user or shared with them
     accessible_projects = (
-        db.query(Project.id)
+        select(Project.id)
         .outerjoin(
             ProjectMember,
             ProjectMember.project_id == Project.id,
@@ -20,9 +20,7 @@ def get_dashboard_summary(db: Session, user: User):
             )
         )
         .distinct()
-        .subquery()
     )
-
     # Count total projects
     total_projects = (
         db.query(func.count(Project.id))

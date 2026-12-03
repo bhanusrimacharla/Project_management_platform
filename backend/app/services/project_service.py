@@ -1,5 +1,6 @@
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import Project, ProjectMember, User
@@ -83,13 +84,19 @@ def delete_project(db: Session, project_id: int, user: User):
 def add_project_member(
     db: Session,
     project_id: int,
-    member_id: int,
+    member_id: int | None,
+    email: str | None,
     user: User,
 ):
     project = get_project(db, project_id, user)
     authorize(user, "add_project_member", project)
 
-    member = db.query(User).filter(User.id == member_id).first()
+    member_query = db.query(User)
+    if member_id is not None:
+        member_query = member_query.filter(User.id == member_id)
+    else:
+        member_query = member_query.filter(func.lower(User.email) == email.casefold())
+    member = member_query.first()
 
     if not member or not member.is_active:
         raise HTTPException(
@@ -105,7 +112,7 @@ def add_project_member(
 
     existing = db.query(ProjectMember).filter(
         ProjectMember.project_id == project_id,
-        ProjectMember.user_id == member_id,
+        ProjectMember.user_id == member.id,
     ).first()
 
     if existing:
@@ -116,13 +123,39 @@ def add_project_member(
 
     membership = ProjectMember(
         project_id=project_id,
-        user_id=member_id,
+        user_id=member.id,
     )
 
     db.add(membership)
     db.commit()
     db.refresh(membership)
     return membership
+
+
+def list_project_members(db: Session, project_id: int, user: User):
+    project = get_project(db, project_id, user)
+    memberships = (
+        db.query(ProjectMember, User)
+        .join(User, User.id == ProjectMember.user_id)
+        .filter(ProjectMember.project_id == project.id, User.is_active.is_(True))
+        .order_by(ProjectMember.joined_at.asc())
+        .all()
+    )
+    participants = [{
+        "project_id": project.id,
+        "user_id": project.owner.id,
+        "full_name": project.owner.full_name,
+        "email": project.owner.email,
+        "role": "owner",
+    }]
+    participants.extend({
+        "project_id": project.id,
+        "user_id": member.id,
+        "full_name": member.full_name,
+        "email": member.email,
+        "role": "member",
+    } for _, member in memberships)
+    return participants
 
 
 def remove_project_member(

@@ -1,5 +1,6 @@
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.user import User
@@ -14,7 +15,7 @@ from app.models import RevokedToken
 
 def register_user(db: Session, user_data: UserRegister) -> User:
     existing_user = db.query(User).filter(
-        User.email == user_data.email
+        func.lower(User.email) == user_data.email.casefold()
     ).first()
 
     if existing_user:
@@ -25,7 +26,7 @@ def register_user(db: Session, user_data: UserRegister) -> User:
 
     user = User(
         full_name=user_data.full_name,
-        email=user_data.email,
+        email=user_data.email.casefold(),
         hashed_password=hash_password(user_data.password)
     )
 
@@ -44,7 +45,9 @@ def authenticate_user(
     email: str,
     password: str
 ) -> User:
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(
+        func.lower(User.email) == email.casefold()
+    ).first()
 
     if not user or not verify_password(
         password, user.hashed_password
